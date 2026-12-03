@@ -1,6 +1,5 @@
 // 占い結果の「詳しい運勢」。分野別の星、海のようす、ラッキー項目、明日の潮を、
-// その名札の今日の数値（順位・力・月・五行）だけから決める。乱数もハッシュも使わない
-// （同じ名札・同じ日なら必ず同じ結果になるのは、入力が同じだからである）。
+// その名札の今日の数値（順位・力・月・五行）から決める。文章は日付と名札で選ぶ。
 import { addDays, calendarEvents, readDay, tiers, type Profile } from './domain';
 import { areaScores } from './areaScore';
 import { AREA_EXTRA, areaReason } from './fortuneExtra';
@@ -10,6 +9,7 @@ import { MONEY_TEXTS } from './areaTexts.money';
 import { HEALTH_TEXTS } from './areaTexts.health';
 import { rotate, tierPosition } from './dayText';
 import { FIVE_PHASES, SEASON, STAGES, relationOf, stageFor } from './scoring';
+import { dailyTypeCopy } from './dailyTypeCopy';
 
 type Reading = ReturnType<typeof readDay>;
 
@@ -60,7 +60,7 @@ export type Fortune = ReturnType<typeof fortuneFor>;
 
 export function fortuneFor(reading: Reading, profile: Profile) {
   const { row, force, context } = reading;
-  // 日付にタイプの番号を足して文を選ぶ。同じ日・同じ段階でも、タイプが違えば別の文になる。
+  // 共通の文庫は点数帯を保って日替わりで選び、名札別の助言を別に組み立てる。
   const spin = context.dayIndex + profile.t.key * 7;
   const scores = areaScores(row, force);
   const areas = AREAS.map((area, index) => {
@@ -73,7 +73,8 @@ export function fortuneFor(reading: Reading, profile: Profile) {
     const text = rotate(area.texts[stars - 1][sub], spin, index);
     const extra = rotate(AREA_EXTRA[area.id][stars - 1], spin, index + 2);
     const reason = areaReason(area.id, row.p, force);
-    return { id: area.id, label: area.label, icon: area.icon, color: area.color, stars, point, text, extra, reason };
+    const advice = dailyTypeCopy(row.t, context.dayIndex, area.id, 3);
+    return { id: area.id, label: area.label, icon: area.icon, color: area.color, stars, point, text, extra, reason, advice };
   });
   const best = areas.reduce((top, area) => area.point > top.point ? area : top, areas[0]);
 
@@ -99,6 +100,7 @@ export function fortuneFor(reading: Reading, profile: Profile) {
     item: ITEMS[element][itemIndex],
     time: BRANCH_TIMES[hour],
     number: NUMBERS[element][force.go >= 0.5 ? 1 : 0],
+    advice: dailyTypeCopy(row.t, context.dayIndex, 'lucky'),
     reason: '今日の' + FIVE_PHASES[context.dayElement].name + 'と自分の' + FIVE_PHASES[own].name + 'は「' + relation.kind + '」。'
       + (supported ? '支えがある日なので、自分の' + FIVE_PHASES[own].name + 'を保ちます。' : '力を奪われやすい日なので、自分を生む' + FIVE_PHASES[element].name + 'で補います。'),
   };
@@ -123,6 +125,7 @@ export function tomorrowFor(today: Date, profile: Profile, todayRank: number) {
   ][level];
   return {
     date, level, tier: tiers[level], trend, hint,
+    advice: dailyTypeCopy(reading.row.t, c.dayIndex, 'tomorrow'),
     trendText: trend === 'up' ? '上げ潮（今日より追い風）' : trend === 'down' ? '下げ潮（今日より向かい風）' : '潮どまり（今日とほぼ同じ）',
     moon: c.moon, phaseTide: c.phaseTide, stage: STAGES[stageFor(c, profile.t)].n, dayPillar: c.dayPillar,
     events: calendarEvents(date, profile).filter(event => event !== '帰郷の年'),

@@ -6,6 +6,7 @@ import { Card, C, display, S } from './ui';
 import { useInView } from './FortuneDetail';
 import { Premium } from './Premium';
 import type { ReactNode } from 'react';
+import { dailyTypeCopy } from './dailyTypeCopy';
 
 type ReadingCardProps = { reading: ReturnType<typeof readDay>; isToday?: boolean; children?: ReactNode };
 
@@ -68,6 +69,9 @@ export function LayeredReading({ reading, isToday = true, children }: ReadingCar
       {chips.map(([label, value]) => <View key={label} style={styles.chip}><Text style={styles.chipLabel}>{label}</Text><Text style={styles.chipValue}>{value}</Text></View>)}
     </View>
     <Premium id="layers" lines={4}><Gloss style={S.body}>{layers.text}</Gloss></Premium>
+    <Text style={S.body}><Text style={S.h3}>年　</Text>{dailyTypeCopy(reading.row.t, context.dayIndex, 'year')}</Text>
+    <Text style={S.body}><Text style={S.h3}>月　</Text>{dailyTypeCopy(reading.row.t, context.dayIndex, 'month')}</Text>
+    <Text style={S.body}><Text style={S.h3}>日　</Text>{dailyTypeCopy(reading.row.t, context.dayIndex, 'summary', 2)}</Text>
     {children}
   </Card>;
 }

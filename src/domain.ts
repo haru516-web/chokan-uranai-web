@@ -3,6 +3,7 @@ import { NUMS, SEASON, STAGES, stageFor, axes, blockScoreOf, ctxFor, dayTable, f
 import content from './content.json';
 import { outlookText, rotate } from './dayText';
 import { chooseFactors, factorsFor } from './reasons';
+import { dailyTypeCopy } from './dailyTypeCopy';
 
 const DAY = 86_400_000;
 export const jstToday = () => new Date(Math.floor((Date.now() + 9 * 3_600_000) / DAY) * DAY);
@@ -117,9 +118,12 @@ export function readDay(date: Date, profile: Profile) {
   const personalRank = Math.min(table.rows.length, 1 + table.rows.filter(entry => entry.score > personalScore).length);
   const level: Tier = row.rank <= 16 ? 0 : row.rank <= 56 ? 1 : row.rank <= 104 ? 2 : row.rank <= 144 ? 3 : 4;
   const force = axes(context, row);
-  // 文章は候補から選ばず、この名札の今日の数値（順位の位置・8つの項目・二つの力）から組み立てる。
+  // 順位・得点から組み立てた読みと、名札ごとの日替わりの助言を合わせる。
   const { line, marks, detail, action, basis } = outlookText(row, force, context);
-  const outlook = { title: tiers[level], color: tierColors[level], line, marks, detail, action, basis };
+  const outlook = {
+    title: tiers[level], color: tierColors[level], line, marks, detail, action, basis,
+    typeAdvice: dailyTypeCopy(row.t, context.dayIndex, 'action'),
+  };
   // 画面の「内訳」用。全160タイプの平均とのずれから、各項目が追い風か向かい風かを並べる（占い文そのものは上の outlookText が決める）。
   const factors = factorsFor(context, row, table.rows);
   const chosen = chooseFactors(factors, level, context.dayIndex + profile.t.key * 7);

@@ -71,6 +71,7 @@ export function FortuneAreas({ fortune, dayWord, hideSea }: { fortune: Fortune; 
         <Stars count={area.stars} color={area.color} play={seen} delay={300 + index * 110} />
         <Text style={S.tiny}>{area.point}点</Text>
         <Premium id="areaText" compact lines={3}><View style={{ gap: 8 }}><Text style={styles.areaText}>{area.text}</Text><Text style={styles.areaText}>{area.extra}</Text><Text style={[S.tiny, { color: area.color }]}>{area.reason}</Text></View></Premium>
+        <Text style={styles.areaText}>{area.advice}</Text>
       </View>)}
     </View>
   </View>;
@@ -150,6 +151,7 @@ export function LuckyCard({ fortune, dayWord }: { fortune: Fortune; dayWord: str
       </View>
     </View>
     <Text style={S.tiny}>{lucky.reason}色は、名札の深さの帯（浅い・中・深い）で選んでいます。</Text>
+    <Text style={S.body}>{lucky.advice}</Text>
     <Premium id="lucky" lines={6}>
     <View style={styles.luckyGrid}>
       {rows.map(row => <View key={row.label} style={styles.luckyCell}>
@@ -187,6 +189,7 @@ export function TomorrowCard({ tomorrow }: { tomorrow: ReturnType<typeof tomorro
     </View>
     {!!tomorrow.events.length && <Gloss style={[S.tiny, { color: C.gold }]}>{'◆ ' + tomorrow.events.join('　◆ ')}</Gloss>}
     <Text style={styles.tomorrowHint}>{tomorrow.hint}</Text>
+    <Text style={S.body}>{tomorrow.advice}</Text>
     <View style={styles.sealed}>
       <Text style={styles.sealedText}>順位・ひと言・一手は、明日ひらきます</Text>
       <Text style={S.tiny}>日付が変わったら、また海を見に来てください。</Text>

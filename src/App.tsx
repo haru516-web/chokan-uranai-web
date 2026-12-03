@@ -233,7 +233,7 @@ function Voyage({ hold }: { hold: boolean }) {
     setRitual(true);
     setTodayVisit(previous => previous + 1);
     setPath([]);
-    setTab('today');
+    setTab(tab === 'reading' ? 'reading' : 'today');
     if (Platform.OS === 'ios') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   }
 
@@ -255,7 +255,7 @@ function Voyage({ hold }: { hold: boolean }) {
     reading: renderToday('reading'),
     tarot: <TarotHome today={today} savedDraw={stored.tarotDraw} log={stored.tarotLog} onDraw={drawTarot}
       personKey={profile ? 'k' + profile.t.key : 'guest'} season={profile ? seasonOf(profile.t.mod) : null}
-      level={profile ? readDay(today, profile).layers.day : null} onCreate={editProfile} goToday={() => go('today')} />,
+      level={profile ? readDay(today, profile).layers.day : null} onCreate={editProfile} goToday={() => go('reading')} />,
     match: <Compat profile={profile} people={people} create={editProfile} today={today} />,
     questions: <QuestionSea open={openQuestion} create={profile ? undefined : editProfile} />,
     chart: <LifeWave embedCalendar calendarFocus={calendarFocus} today={today} profile={profile} create={editProfile}
@@ -283,7 +283,7 @@ function Voyage({ hold }: { hold: boolean }) {
         return question && <QuestionAnswer question={question} profile={profile} today={today} personal={!!detail.personal && !!profile}
           saved={stored.questions.some(entry => entry.id === question.id && entry.day === day)} toggle={() => toggleQuestion(question.id)}
           readOwn={() => profile ? openQuestion(question.id, true) : open({ kind: 'profile', questionId: question.id })}
-          browse={() => go('questions')} history={() => compare(question.id)} showToday={() => go('today')} />;
+          browse={() => go('questions')} history={() => compare(question.id)} showToday={() => go('reading')} />;
       }
       case 'compare':
         return <LifeWave today={today} profile={profile} questionId={detail.id} create={() => open({ kind: 'profile', questionId: detail.id })}

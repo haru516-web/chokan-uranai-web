@@ -121,7 +121,7 @@ export function ResultPoster({ reading, band, personName, dateText, dayWord, ins
       { mark: season.n, label: '季節', text: season.act + 'ことに力が出ます。', color: season.col },
       { mark: depthName.slice(0, 1), label: '深さ：' + depthName, text: content.depths[t.ni][2] + 'で持ち味が出ます。' },
     ],
-    more: 'タイプの詳しい性格や人間関係のヒントは、この下の「自分のタイプと人間関係のヒント」と「図鑑」で読めます。',
+    more: 'タイプの詳しい性格や人間関係のヒントは、「占い」タブで読めます。',
   });
   const explainRank = () => explain({
     title: rank + '位 / 160', kicker: dayWord + 'の順位', mark: '位', color,
@@ -184,6 +184,9 @@ export function ResultPoster({ reading, band, personName, dateText, dayWord, ins
         {actionIme
           ? <ImeText segments={actionIme} delay={actionDelay + 350} instant={instant} style={styles.actionText} />
           : <Text style={styles.actionText}>{reading.outlook.action}</Text>}
+        <Reveal kind="fade" delay={actionDelay + (actionIme ? 350 + imeDuration(actionIme) : 0)} instant={instant}>
+          <Text style={S.body}>{reading.outlook.typeAdvice}</Text>
+        </Reveal>
       </View>
     </Reveal>
   </View>;

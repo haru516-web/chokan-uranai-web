@@ -5,7 +5,7 @@ import { uiIcon } from './art';
 
 // ヘッダー直下に固定するグローバルナビ。並びと構成は、アプリ版と同じ。いまいる場所を強調し、どこに何があるかを一目で示す。
 export const mainTabs = [
-  { id: 'today', label: '占い', title: '今日の占い', mark: '☾', accent: '#eacc8c' },
+  { id: 'today', label: '占い', title: 'タイプ占い', mark: '☾', accent: '#eacc8c' },
   // 今日の鑑定書だけを独立させたタブ。毎日変わる中身を、いちばん手前に置く。
   { id: 'reading', label: '鑑定', title: '今日の鑑定', mark: '✺', accent: '#f2b49a' },
   { id: 'tarot', label: 'タロット', title: 'タロット', mark: '✧', accent: '#c9a8f0' },

@@ -20,6 +20,12 @@ export const iconArt = {
   compass: optional('icon-compass.webp'), question: optional('icon-question.webp'), book: optional('icon-book.webp'),
   work: optional('icon-work.webp'), love: optional('icon-love.webp'), money: optional('icon-money.webp'), health: optional('icon-health.webp'),
 };
+export const traitIcons = {
+  relations: find(artFiles, 'icon-trait-relations.webp'),
+  shadow: find(artFiles, 'icon-trait-shadow.webp'),
+  question: find(artFiles, 'icon-trait-question.webp'),
+  action: find(artFiles, 'icon-trait-action.webp'),
+};
 /** UI のアイコン画像（assets/ui/）。画像が無いときは undefined で、画面は、文字の記号で代用する。 */
 export const uiIcon = (name: string): string | undefined => uiFiles['../assets/ui/' + name + '.webp'];
 /** タロットのカード絵。番号（0〜21）で探す。Codex の作業中でまだ無い札は undefined。 */

@@ -42,9 +42,10 @@ export function TypeBadges({ profile }: { profile: Profile }) {
   </Chips>;
 }
 
-export function TideFlow({ profile, context, showCalendar }: {
+export function TideFlow({ profile, context, showCalendar, dailyNote }: {
   profile: Profile; context: ReturnType<typeof readDay>['context'];
   showCalendar: (date: Date, mode: 'current' | 'stage') => void;
+  dailyNote: string;
 }) {
   return <Card>
     <View style={styles.flow}>
@@ -54,6 +55,7 @@ export function TideFlow({ profile, context, showCalendar }: {
         onYear={year => showCalendar(solarMonthStartDate(year, context.solarMonth), 'current')}
         onStage={stage => showCalendar(solarStageStartDate(context.solarYear, stage), 'stage')}
         onMonth={month => showCalendar(new Date(Date.UTC(context.Y, month - 1, 1)), 'stage')} />
+      <Text style={S.body}>{dailyNote}</Text>
     </View>
   </Card>;
 }

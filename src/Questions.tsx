@@ -89,7 +89,7 @@ export function QuestionSea({ open, create }: { open: (id: string) => void; crea
   </View>;
 }
 
-export function PersonalQuestionReading({ question, profile }: { question: Question; profile: Profile }) {
+export function PersonalQuestionReading({ question, profile, dailyNote }: { question: Question; profile: Profile; dailyNote?: string }) {
   const entry = ownResident(profile);
   const look = lookOf(question);
   return <Appear style={[S.card, styles.personal, asStyle({ borderColor: look.color })]}>
@@ -103,11 +103,12 @@ export function PersonalQuestionReading({ question, profile }: { question: Quest
     </View>
     <Text style={styles.pull}>{entry.summary}</Text>
     <Lit style={styles.prose} color={look.color}>{residentLens(profile, question)}</Lit>
+    {dailyNote && <Text style={S.body}>{dailyNote}</Text>}
     <TideMarks profile={profile} />
   </Appear>;
 }
 
-export function SelectedQuestionReading({ question, profile }: { question: Question; profile: Profile }) {
+export function SelectedQuestionReading({ question, profile, dailyNote }: { question: Question; profile: Profile; dailyNote: string }) {
   const look = lookOf(question);
   return <>
     <Section title="選んだ問いを、私の海で読む" />
@@ -115,7 +116,7 @@ export function SelectedQuestionReading({ question, profile }: { question: Quest
       <Text style={styles.qText}>{question.question}</Text>
       <Text style={[styles.oracleLine, { color: look.color }]}>{question.title}</Text>
     </Appear>
-    <PersonalQuestionReading question={question} profile={profile} />
+    <PersonalQuestionReading question={question} profile={profile} dailyNote={dailyNote} />
   </>;
 }
 

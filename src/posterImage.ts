@@ -162,7 +162,7 @@ function draw(canvas: HTMLCanvasElement, data: PosterImage, god: HTMLImageElemen
 
   // 今日の一手
   ctx.font = `800 19px ${ROUNDED}`;
-  const actionLines = wrap(ctx, data.action, inner - 28);
+  const actionLines = data.action.split('\n').flatMap(paragraph => wrap(ctx, paragraph, inner - 28));
   const boxH = 14 + 16 + 8 + actionLines.length * 28 + 10;
   roundRect(ctx, PAD, y, inner, boxH, 16);
   ctx.fillStyle = 'rgba(15,24,48,.72)';

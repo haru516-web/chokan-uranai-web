@@ -5,7 +5,7 @@ import { currents, godArt, residentArt, scenes, stages, tierArt } from './art';
 import { Image } from './web/image';
 import { LayeredReading } from './DailyReading';
 import { addDays, calendarEvents, dateKey, dateLabel, readDay, residentIndex, shortDate, tierColors, tiers, type Profile } from './domain';
-import { NameReadingDetails, TypeFortunes, TypeTraits } from './NameReading';
+import { NameReadingDetails, SentenceAccent, TypeFortunes, TypeTraits } from './NameReading';
 import { SelectedQuestionReading } from './Questions';
 import { TideFlow } from './ResidentCard';
 import { ctxFor, DAY_STAGES, FIVE_PHASES, labelOf, OUTER, SEASON, STAGES, stageFor } from './scoring';
@@ -24,6 +24,7 @@ import { Art, Button, C, Card, Chip, Chips, Fold, NextLinks, S, Tile, display, r
 import { findQuestion, nextTideChange, ownResident, revisitQuestion, type Question, type Reflection, type SavedQuestion } from './voyage';
 import { type SavedTarotDraw } from './DailyTarot';
 import { isLocked, Premium, usePlan } from './Premium';
+import { dailyTypeCopy, fixedTypeCopy, type DailyTopic } from './dailyTypeCopy';
 
 type Reading = ReturnType<typeof readDay>;
 // 結果の演出は、その人・その日の初回だけフル再生。再訪は即表示（「もう一度」で再生できる）。
@@ -40,7 +41,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   tarotDraw: SavedTarotDraw | null; tarotLog: SavedTarotDraw[]; onDrawTarot: (cardId: string) => void;
   shareTideCard: () => void; openExplanation: () => void;
   selectedQuestion?: { question: Question; saved: boolean; toggle: () => void; compare: () => void };
-  /** result＝占い（ポスターとタイプ紹介）／reading＝鑑定（今日の鑑定書だけを独立させた画面） */
+  /** result＝日付によらないタイプ占い／reading＝日ごとの結果と鑑定書 */
   view?: 'result' | 'reading'; openReading?: () => void;
 }) {
   const [offset, setOffset] = useState(0);
@@ -50,7 +51,6 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   const { desktop } = useColumns();
   const [fold, setFold] = useState<FoldId | null>(null);
   const [showScore, setShowScore] = useState(false);
-  const [showName, setShowName] = useState(false);
   const toggle = (id: FoldId) => setFold(current => current === id ? null : id);
   const date = addDays(today, offset);
   const [replay, setReplay] = useState(0);
@@ -58,7 +58,9 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   const seenKey = activeId + '-' + dateKey(date);
   const playKey = seenKey + '-' + replay;
   const wasSeen = useMemo(() => replay === 0 && seenResults.has(seenKey), [seenKey, replay]);
-  useEffect(() => { seenResults.add(seenKey); }, [seenKey]);
+  useEffect(() => {
+    if (view === 'reading' && profile) seenResults.add(seenKey);
+  }, [seenKey, view, profile]);
   const instant = wasSeen || skipKey === playKey;
   const reading = profile && readDay(date, profile);
   const c = reading?.context ?? ctxFor(date);
@@ -71,7 +73,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   const isFullMoon = events.some(event => event.includes('満月'));
   const isToday = offset === 0;
   const resident = profile && ownResident(profile);
-  const currentQuestion = isToday && profile ? selectedQuestion : undefined;
+  const currentQuestion = profile ? selectedQuestion : undefined;
   const revisit = question && previous && question.id !== currentQuestion?.question.id ? question : null;
   const homecoming = isToday && events.includes('帰郷の年');
   const dayWord = isToday ? '今日' : shortDate(c);
@@ -92,7 +94,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
         level: rank <= 16 ? 0 : rank <= 56 ? 1 : rank <= 104 ? 2 : rank <= 144 ? 3 : 4,
         godUrl: godArt[reading.row.t.mod], dateText: dateLabel(c),
         personName: activePerson && !activePerson.me ? activePerson.inputs.name : undefined,
-        plate: labelOf(reading.row.t), band: resident?.band ?? '', rank, dayWord, line: reading.outlook.line, action: reading.outlook.action,
+        plate: labelOf(reading.row.t), band: resident?.band ?? '', rank, dayWord, line: reading.outlook.line, action: reading.outlook.action + '\n' + reading.outlook.typeAdvice,
       });
       setShareMessage('');
       setPosterUrl(URL.createObjectURL(blob));
@@ -117,18 +119,20 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   if (!reading || !profile) return <View style={S.stack}>
     <View style={{ gap: 4 }}>
       <Text style={S.kicker}>生年月日と名前でひらく、あなただけの海</Text>
-      <Text accessibilityRole="header" style={styles.welcome}>今日のあなたの海は、{'\n'}凪か、荒波か。</Text>
-      <Gloss style={S.body}>潮環占いは、年の海流・月の満ち欠け・あなたの名札を重ねて、今日の運勢を160通りの順位で読む占いです。</Gloss>
+      <Text accessibilityRole="header" style={styles.welcome}>{view === 'reading' ? '今日のあなたの海は、凪か、荒波か。' : 'あなたは、どんなタイプ？'}</Text>
+      <Gloss style={S.body}>{view === 'reading'
+        ? '潮環占いは、年の海流・月の満ち欠け・あなたの名札を重ねて、今日の運勢を160通りの順位で読む占いです。'
+        : '季節・深さ・印を組み合わせた160通りの名札から、性格や人間関係、恋愛や仕事の傾向を読みます。'}</Gloss>
       <GlossHint />
     </View>
     <View style={desktop ? { flexDirection: 'row', gap: 13, alignItems: 'stretch' } : S.stack}>
-    <Door fill={desktop} color={C.gold} big badge="まずはこれ" kicker="占い" title="今日の運勢を占う" hint="生年月日と名前だけ・30秒" cta="占ってみる" onPress={create}
+    <Door fill={desktop} color={C.gold} big badge="まずはこれ" kicker={view === 'reading' ? '鑑定' : '占い'} title={view === 'reading' ? '今日の運勢を占う' : '自分のタイプを占う'} hint="生年月日と名前だけ・30秒" cta="占ってみる" onPress={create}
       art={<Float><GodAnimation forcePlay index={4} style={{ width: 104 }} /></Float>} />
     </View>
-    <Fold title="今日の海をのぞく" hint="日付と月だけでわかる、今日の海のようす" open={fold === 'moon'} onToggle={() => toggle('moon')}>
+    {view === 'reading' && <Fold title="今日の海をのぞく" hint="日付と月だけでわかる、今日の海のようす" open={fold === 'moon'} onToggle={() => toggle('moon')}>
       <Text style={S.tiny}>{c.yearPillar}　／　{OUTER[c.outer].n}　／　{STAGES[stageIndex].n}</Text>
       {moonCard}
-    </Fold>
+    </Fold>}
     <Text style={S.tiny}>入力した内容はこの端末の中だけで使います。</Text>
   </View>;
 
@@ -141,8 +145,9 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
   const tomorrow = isToday ? tomorrowFor(today, profile, row.rank) : null;
   const goStrong = reading.force.go >= .5;
   const changeStrong = reading.force.change >= .5;
+  const dailyCopy = (topic: DailyTopic, offset = 0) => dailyTypeCopy(row.t, c.dayIndex, topic, offset);
   return <View style={S.stack}>
-    {view === 'result' && <>
+    {view === 'reading' && <>
     <Pressable accessible={false} onPress={() => setSkipKey(playKey)}>
       <ResultPoster key={playKey + (instant ? 'i' : '')} reading={reading} band={resident?.band} dateText={dateLabel(c)} dayWord={dayWord}
         personName={activePerson && !activePerson.me ? activePerson.inputs.name : undefined} instant={instant} />
@@ -164,17 +169,13 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
     </div>, document.body)}
     {!!shareMessage && <Text selectable accessibilityLiveRegion="polite" style={S.tiny}>{shareMessage}</Text>}
     </>}
-    {dayNavigation}
+    {view === 'reading' && dayNavigation}
     {view === 'result' && <Chips>
       <Chip onPress={onManage}>⚙ 管理・削除</Chip>
     </Chips>}
 
     {view === 'reading' && <>
-    <View style={styles.readingHero}>
-      <Text accessibilityRole="header" style={[styles.readingTier, { color: tierColor }]}>{outlook.title}</Text>
-      <Text style={styles.readingRank}>{row.rank} 位 / 160</Text>
-      <Text style={styles.readingLine}>{outlook.line}</Text>
-    </View>
+    <Text style={S.body}>{dailyCopy('summary')}</Text>
     <View style={styles.bookHead}>
       <Text style={[S.kicker, { color: tierColor }]}>{dateLabel(c)}</Text>
       <Text accessibilityRole="header" style={styles.bookTitle}>{dayWord}の鑑定書</Text>
@@ -190,6 +191,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
         <View style={styles.reason}>
           <TermText id="今日の一手" style={S.kicker}>{dayWord + 'のおすすめの過ごし方'}</TermText>
           <Text style={S.body}>{goStrong && changeStrong ? '動くことも、人を巻き込むことも通りやすい日' : goStrong ? '自分のことは進むけれど、人を動かすのは難しい日' : changeStrong ? '自分で進めるより、人に頼るほうがうまくいく日' : '進むよりも、守って休むほうが得をする日'}。だから{dayWord}は、{goStrong && changeStrong ? '自分から動き、周りも巻き込んでいく' : goStrong ? '周りに頼らず、自分のことを進める' : changeStrong ? '一人で抱えず、周りに頼る' : '無理に進まず、守って休む'}過ごし方がいちばん合っています。</Text>
+          <Text style={S.body}>{outlook.typeAdvice}</Text>
           <Premium id="breakdown" lines={8}><View style={{ gap: 10 }}>
           <Text style={[S.kicker, { marginTop: 6 }]}>{dayWord}、あなたの海に効いていること</Text>
           {reading.chosen.ranked.map(factor => <View key={factor.id} style={styles.factorRow}>
@@ -212,7 +214,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
         <LayeredReading reading={reading} isToday={isToday}>
           <Text style={S.tiny}>次の潮替わり　{dateKey(next.date)} ／ あと{next.days}日</Text>
         </LayeredReading>
-        <TideFlow profile={profile} context={c} showCalendar={openCalendar} />
+        <TideFlow profile={profile} context={c} showCalendar={openCalendar} dailyNote={dailyCopy('flow')} />
       </Scene>
 
       <Scene index={3} color={fortune.lucky.color.hex} kicker="ラッキーカラー・方角・時間" title={fortune.lucky.color.name + 'を、身につけて'} lead={isLocked('lucky', plan) ? undefined : '方角は' + fortune.lucky.direction + '、いい時間は' + fortune.lucky.time + '。'} next="月と潮">
@@ -221,6 +223,7 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
 
       <Scene index={4} last={!tomorrow} color="#c1d2ef" kicker={dayWord + 'の月'} title={c.moon + '・' + c.phaseTide} lead={isNewMoon ? '新月。始めたいことを、一つだけ選ぶ夜です。' : isFullMoon ? '満月。いま手元にあるものを、確かめる夜です。' : '月の形と距離が、' + dayWord + 'の潮の強さを決めています。'} next={tomorrow ? '明日の潮' : undefined}>
         {moonCard}
+        <Card><Text style={S.body}>{dailyCopy('moon')}</Text></Card>
         <Button quiet onPress={() => setShowScore(!showScore)}>{showScore ? '点数の内訳を閉じる' : '順位の計算を、点数の内訳まで見る'}</Button>
         {showScore && <ReadingReasons reading={reading} />}
       </Scene>
@@ -231,16 +234,6 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
     </View>
     </>}
 
-    {view === 'result' && openReading && <Pressable accessibilityRole="button" onPress={openReading} {...ui('tap')} style={({ pressed }) => [styles.readingDoor, glow(tierColor), { borderColor: tierColor }, pressed && { opacity: .8 }]}>
-      <Text style={[S.kicker, { color: tierColor }]}>{dayWord}の鑑定</Text>
-      <Text style={styles.readingDoorTitle}>{dayWord}の詳しい鑑定</Text>
-      <Text style={S.tiny}>仕事・恋愛・金運・健康、ラッキー、明日の潮まで</Text>
-      <View style={[styles.readingDoorButton, { backgroundColor: tierColor }]}>
-        <Text style={styles.readingDoorButtonText}>タップして読む</Text>
-        <Text style={styles.readingDoorButtonText}>›</Text>
-      </View>
-    </Pressable>}
-
     {view === 'result' && resident && <View key={'type-' + activeId} style={styles.typeSection}>
       <View style={[S.card, glow(SEASON[profile.t.mod].col), styles.typeHero]}>
         <View style={styles.typeTop}>
@@ -248,43 +241,47 @@ export function Today({ people, activeId, onSwitch, onAdd, onManage, today, prof
             <Image source={residentArt[residentIndex(profile.t)]} accessible={false} style={styles.portraitImg} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={[S.kicker, { color: SEASON[profile.t.mod].col }]}>あなたのタイプ　{labelOf(profile.t)}</Text>
-            <Text accessibilityRole="header" style={styles.typeTitle}>{resident.band}</Text>
-            <Text style={styles.typeSub}>{resident.subtitle}</Text>
+            <Text style={S.tiny}>あなたのタイプ</Text>
+            <Text accessibilityRole="header" style={styles.typeTitle}>{labelOf(profile.t)}</Text>
+            <Text style={styles.typeSub}>{resident.band}</Text>
           </View>
         </View>
         <Text style={styles.typeHook}>{resident.hook}</Text>
-        <Text style={styles.detail}>{resident.inner}</Text>
+        <SentenceAccent text={resident.inner} color={C.gold} />
+        <Text style={styles.detail}>{fixedTypeCopy(profile.t, 'personality')}</Text>
       </View>
-      <TypeFortunes entry={resident} />
-      <TypeTraits entry={resident} />
-      {(homecoming || revisit || currentQuestion) && <View style={S.stack}>
+      <TypeFortunes entry={resident} type={profile.t} />
+      <TypeTraits entry={resident} type={profile.t} />
+      {currentQuestion && <SelectedQuestionReading question={currentQuestion.question} profile={profile} dailyNote={fixedTypeCopy(profile.t, 'question', 2)} />}
+      <NameReadingDetails profile={profile} />
+    </View>}
+
+    {view === 'reading' && (homecoming || revisit) && <View style={S.stack}>
         {homecoming && <Card>
           <TermText id="帰郷の年" style={S.h3} />
           <Gloss style={S.body}>{(c.solarYear - 12) + '年と同じ海流が巡っています。'}</Gloss>
+          <Text style={S.body}>{dailyCopy('year', 3)}</Text>
           <Button quiet onPress={() => openHomecoming(c.solarYear - 12)}>{(c.solarYear - 12) + '年の海と記録を見る'}</Button>
         </Card>}
         {revisit && previous && <Card>
           <Text style={S.kicker}>{previous.title}</Text>
           <Text style={S.h3}>{revisit.question}</Text>
+          <Text style={S.body}>{dailyCopy('question', 5)}</Text>
           <Button quiet onPress={() => openQuestion(revisit.id)}>問いを読み直す</Button>
         </Card>}
-        {currentQuestion && <SelectedQuestionReading question={currentQuestion.question} profile={profile} />}
-      </View>}
-      <Button quiet onPress={() => setShowName(!showName)}>{showName ? '名札の決まり方を閉じる' : '名札の決まり方を詳しく見る'}</Button>
-      {showName && <NameReadingDetails profile={profile} />}
     </View>}
 
     <Text style={S.h2}>次はどうする？</Text>
     <NextLinks items={[
       { icon: '💭', label: '今の気持ちに近い問いを読む', hint: '悩みから選べます', onPress: openQuestions },
-      { icon: '📊', label: 'この日の160名札の順位', hint: '全タイプの中での位置', onPress: () => ranks(date) },
+      ...(view === 'reading' ? [{ icon: '📊', label: 'この日の160名札の順位', hint: '全タイプの中での位置', onPress: () => ranks(date) }] : []),
+      ...(view === 'result' && openReading ? [{ icon: '📖', label: '鑑定を見る', hint: '日ごとの鑑定やラッキーアイテム', onPress: openReading }] : []),
       { icon: '🖼️', label: '潮札を画像で共有', onPress: shareTideCard },
     ]} />
-    <View style={S.row}>
+    {view === 'reading' && <View style={S.row}>
       <Tile source={currents[c.outer]} subtitle="今年の海流" title={OUTER[c.outer].n} onPress={() => openCalendar(date, 'current')} />
       <Tile source={stages[stageIndex]} subtitle="今の海況" title={STAGES[stageIndex].n} onPress={() => openCalendar(date, 'stage')} />
-    </View>
+    </View>}
     <View style={S.row}><Tile source={scenes[0]} subtitle="潮環神話" title="見られなかった海" onPress={goMyth} /></View>
   </View>;
 }
@@ -365,14 +362,6 @@ const styles = StyleSheet.create({
   actionText: { color: C.ink, fontSize: 19, lineHeight: 28, fontWeight: '800' },
   factor: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, gap: 3 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readingHero: { alignItems: 'center', gap: 6, paddingTop: 20, paddingBottom: 8 },
-  readingTier: { fontSize: 56, lineHeight: 70, fontFamily: display, fontWeight: '400', letterSpacing: 4, textAlign: 'center' },
-  readingRank: { color: C.muted, fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  readingLine: { color: C.ink, fontSize: 22, lineHeight: 36, fontFamily: rounded, fontWeight: '800', textAlign: 'center', paddingHorizontal: 8, marginTop: 6 },
-  readingDoor: { borderWidth: 1.5, borderRadius: 22, padding: 18, gap: 4, alignItems: 'center' },
-  readingDoorButton: { marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 22, borderRadius: 999 },
-  readingDoorButtonText: { color: '#10213f', fontSize: 16, fontWeight: '900' },
-  readingDoorTitle: { color: C.ink, fontSize: 20, lineHeight: 30, fontFamily: rounded, fontWeight: '900', textAlign: 'center' },
   bookHead: { alignItems: 'center', gap: 2, paddingTop: 14, paddingBottom: 6 },
   bookTitle: { color: C.ink, fontSize: 30, lineHeight: 42, fontFamily: rounded, fontWeight: '900', letterSpacing: 4 },
   detail: { color: C.muted, fontSize: 16, lineHeight: 28 },
@@ -382,8 +371,8 @@ const styles = StyleSheet.create({
   portrait: { width: 84, height: 84, borderRadius: 42, borderWidth: 2, overflow: 'hidden', backgroundColor: '#0f1830' },
   portraitImg: { width: '100%', height: '100%' } as never,
   typeTitle: { color: C.ink, fontSize: 26, lineHeight: 34, fontFamily: rounded, fontWeight: '900' },
-  typeSub: { color: C.ink, fontSize: 17, lineHeight: 24, fontWeight: '800', opacity: .9 },
-  typeHook: { color: C.ink, fontSize: 17, lineHeight: 29, fontFamily: rounded, fontWeight: '700' },
+  typeSub: { color: C.muted, fontSize: 15, lineHeight: 22 },
+  typeHook: { color: C.gold, fontSize: 17, lineHeight: 29, fontFamily: rounded, fontWeight: '700' },
   reason: { gap: 4, padding: 12, borderRadius: 14, backgroundColor: '#111a31', borderWidth: 1, borderColor: C.line },
   factorRow: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
   factorSide: { width: 52, fontSize: 12, fontWeight: '900', paddingTop: 2 },
